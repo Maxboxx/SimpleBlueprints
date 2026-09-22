@@ -17,6 +17,12 @@ public abstract class BlueprintTool {
 
 	private final Identifier icon;
 
+	private Confirmation confirmation = null;
+
+	public record Confirmation(Component title, Component confirm, Component cancel, Runnable action) {
+
+	}
+
 	protected BlueprintTool(String iconName) {
 		if (iconName == null) {
 			icon = null;
@@ -48,6 +54,18 @@ public abstract class BlueprintTool {
 
 	public Optional<Component> getTooltip() {
 		return Optional.empty();
+	}
+
+	public Confirmation getConfirmation() {
+		return confirmation;
+	}
+
+	public void clearConfirmation() {
+		confirmation = null;
+	}
+
+	protected void setConfirmation(Confirmation confirmation) {
+		this.confirmation = confirmation;
 	}
 
 	public abstract Optional<Component> getAction(ToolAction action);

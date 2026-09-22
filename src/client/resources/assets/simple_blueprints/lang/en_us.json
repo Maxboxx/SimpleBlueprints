@@ -48,6 +48,9 @@
   "simple_blueprints.rotate.mirror": "Mirror",
 
   "simple_blueprints.delete.clear": "Delete All Blocks",
+  "simple_blueprints.delete.confirm": "Are you sure you want to delete?",
+  "simple_blueprints.delete.confirm.confirm": "Delete",
+  "simple_blueprints.delete.confirm.cancel": "Cancel",
 
   "simple_blueprints.item_list.show_total": "Show Total Items",
   "simple_blueprints.item_list.show_stacks": "Show Stacks+Items",
@@ -94,8 +97,11 @@
   "simple_blueprints.settings.close": "Close",
   "simple_blueprints.setting.slice_layers": "Slice Layer Count",
   "simple_blueprints.setting.render_distance": "Render Distance",
-  "simple_blueprints.setting.delete_tool": "Delete Tool",
-  "simple_blueprints.setting.delete_tool.on": "Enabled",
-  "simple_blueprints.setting.delete_tool.off": "Disabled",
-  "simple_blueprints.setting.commands_per_tick": "Commands Per Tick"
+  "simple_blueprints.setting.confirm_delete": "Confirm Delete",
+  "simple_blueprints.setting.confirm_delete.on": "Enabled",
+  "simple_blueprints.setting.confirm_delete.off": "Disabled",
+  "simple_blueprints.setting.commands_per_tick": "Commands Per Tick",
+  "simple_blueprints.setting.hide_commands": "Command Output",
+  "simple_blueprints.setting.hide_commands.on": "Hidden",
+  "simple_blueprints.setting.hide_commands.off": "Visible"
 }

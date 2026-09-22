@@ -32,7 +32,7 @@ public class ImportExportScreen extends Screen {
 	@Override
 	protected void init() {
 		importButton = Button.builder(Txt.key("import.import"), b -> {
-			FileUtil.openFileDialogAsync(Path.of(System.getProperty("user.home")), BlueprintData.IMPORT_FILTERS, path -> {
+			FileUtil.openFileDialogAsync(BlueprintData.IMPORT_FILTERS, path -> {
 				if (!path.endsWith(".dat") && !path.endsWith(".nbt")) {
 					return;
 				}
@@ -43,7 +43,7 @@ public class ImportExportScreen extends Screen {
 		}).width(COL_WIDTH).build();
 
 		exportButton = Button.builder(Txt.key("import.export"), b -> {
-			FileUtil.saveFileDialogAsync(Path.of(System.getProperty("user.home")), BlueprintData.BLUEPRINT_FILTERS, path -> {
+			FileUtil.saveFileDialogAsync(BlueprintData.BLUEPRINT_FILTERS, path -> {
 				if (!path.endsWith(".dat")) {
 					if (path.isEmpty()) {
 						return;
@@ -60,7 +60,7 @@ public class ImportExportScreen extends Screen {
 		exportButton.setTooltip(Tooltip.create(Txt.key("import.export_tooltip")));
 
 		exportSchematicButton = Button.builder(Txt.key("import.export_schematic"), b -> {
-			FileUtil.saveFileDialogAsync(Path.of(System.getProperty("user.home")), BlueprintData.SCHEMATIC_FILTERS, path -> {
+			FileUtil.saveFileDialogAsync(BlueprintData.SCHEMATIC_FILTERS, path -> {
 				if (!path.endsWith(".nbt")) {
 					if (path.isEmpty()) {
 						return;

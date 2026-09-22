@@ -92,9 +92,18 @@ public class BlueprintHud extends HudGraphic {
 
 	private void renderActions(GuiGraphicsExtractor context, BlueprintTool tool) {
 		if (tool.isAvailable()) {
-			tool.getAction(ToolAction.LEFT).ifPresent(action -> drawAction(context, 84, LEFT_ICON, action));
-			tool.getAction(ToolAction.RIGHT).ifPresent(action -> drawAction(context, 72, RIGHT_ICON, action));
-			tool.getAction(ToolAction.MIDDLE).ifPresent(action -> drawAction(context, 60, MIDDLE_ICON, action));
+			BlueprintTool.Confirmation confirm = tool.getConfirmation();
+
+			if (confirm != null) {
+				drawText(context, 84, confirm.title());
+				drawAction(context, 72, LEFT_ICON, confirm.confirm());
+				drawAction(context, 60, RIGHT_ICON, confirm.cancel());
+			}
+			else {
+				tool.getAction(ToolAction.LEFT).ifPresent(action -> drawAction(context, 84, LEFT_ICON, action));
+				tool.getAction(ToolAction.RIGHT).ifPresent(action -> drawAction(context, 72, RIGHT_ICON, action));
+				tool.getAction(ToolAction.MIDDLE).ifPresent(action -> drawAction(context, 60, MIDDLE_ICON, action));
+			}
 		}
 		else {
 			context.centeredText(
@@ -114,6 +123,16 @@ public class BlueprintHud extends HudGraphic {
 			Minecraft.getInstance().font,
 			text,
 			context.guiWidth() / 2 - 50,
+			context.guiHeight() - y,
+			0xffffffff
+		);
+	}
+
+	private void drawText(GuiGraphicsExtractor context, int y, Component text) {
+		context.text(
+			Minecraft.getInstance().font,
+			text,
+			context.guiWidth() / 2 - 66,
 			context.guiHeight() - y,
 			0xffffffff
 		);

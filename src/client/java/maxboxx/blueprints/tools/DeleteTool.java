@@ -1,9 +1,9 @@
 package maxboxx.blueprints.tools;
 
 import maxboxx.blueprints.BlueprintManager;
-import maxboxx.blueprints.SimpleBlueprints;
 import maxboxx.blueprints.data.Settings;
 import maxboxx.blueprints.utils.BlockUtil;
+import maxboxx.blueprints.utils.CommandUtil;
 import maxboxx.blueprints.utils.TickUtil;
 import maxboxx.blueprints.utils.Txt;
 import net.minecraft.client.Minecraft;
@@ -20,10 +20,6 @@ public class DeleteTool extends BlueprintTool {
 
 	@Override
 	public boolean isAvailable() {
-		if (!Settings.DELETE_TOOL.getValue()) {
-			return false;
-		}
-
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null) return false;
 
@@ -45,11 +41,27 @@ public class DeleteTool extends BlueprintTool {
 		switch (action) {
 			case MIDDLE -> {
 				if (BlueprintManager.hasSelection()) {
-					TickUtil.TemporaryFreeze freeze = TickUtil.temporaryFreeze(player);
-					BlockUtil.fillBlocks(player, BlueprintManager.getSelectionMin(), BlueprintManager.getSelectionMax(), Blocks.AIR.defaultBlockState(), BlockUtil.PlaceMode.EVERYTHING);
-					freeze.unfreeze();
+					if (Settings.CONFIRM_DELETE.getValue()) {
+						setConfirmation(new Confirmation(
+							Txt.key("delete.confirm"),
+							Txt.key("delete.confirm.confirm"),
+							Txt.key("delete.confirm.cancel"),
+							() -> deleteBlocks(player)
+						));
+					}
+					else {
+						deleteBlocks(player);
+					}
 				}
 			}
 		}
+	}
+
+	private void deleteBlocks(LocalPlayer player) {
+		CommandUtil.hideCommandOutput();
+		TickUtil.TemporaryFreeze freeze = TickUtil.temporaryFreeze(player);
+		BlockUtil.fillBlocks(player, BlueprintManager.getSelectionMin(), BlueprintManager.getSelectionMax(), Blocks.AIR.defaultBlockState(), BlockUtil.PlaceMode.EVERYTHING);
+		freeze.unfreeze();
+		CommandUtil.restoreCommandOutput();
 	}
 }

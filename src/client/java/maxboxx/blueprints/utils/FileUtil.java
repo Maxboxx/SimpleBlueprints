@@ -20,7 +20,7 @@ public class FileUtil {
 
 	}
 
-	public static void openFileDialogAsync(Path defaultLocation, Filter[] filters, Consumer<String> callback) {
+	public static void openFileDialogAsync(Filter[] filters, Consumer<String> callback) {
 		if (!DIALOG_STATE.compareAndSet(false, true)) {
 			return;
 		}
@@ -61,7 +61,7 @@ public class FileUtil {
 					0L,
 					Minecraft.getInstance().getWindow().handle(),
 					dialogFilters,
-					stack.UTF8(defaultLocation + File.separator),
+					(CharSequence)null,
 					false
 				);
 			}
@@ -71,7 +71,7 @@ public class FileUtil {
 		}
 	}
 
-	public static void saveFileDialogAsync(Path defaultLocation, Filter[] filters, Consumer<String> callback) {
+	public static void saveFileDialogAsync(Filter[] filters, Consumer<String> callback) {
 		if (!DIALOG_STATE.compareAndSet(false, true)) {
 			return;
 		}
@@ -112,7 +112,7 @@ public class FileUtil {
 					0L,
 					Minecraft.getInstance().getWindow().handle(),
 					dialogFilters,
-					stack.UTF8(defaultLocation + File.separator)
+					(CharSequence)null
 				);
 			}
 		}

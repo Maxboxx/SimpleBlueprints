@@ -254,11 +254,19 @@ public class BlueprintManager {
 		updateGraphics();
 	}
 
+	private static void setCurrentTool(BlueprintTool tool) {
+		if (BlueprintManager.tool != null && BlueprintManager.tool != tool) {
+			BlueprintManager.tool.clearConfirmation();
+		}
+
+		BlueprintManager.tool = tool;
+	}
+
 	private static void updateMode() {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null) return;
 
-		tool = BlueprintTools.get(player.getInventory().getSelectedSlot());
+		setCurrentTool(BlueprintTools.get(player.getInventory().getSelectedSlot()));
 		SELECTION_GRAPHIC.mode = tool.getGraphicMode();
 		SELECTION_OUTLINE.mode = tool.getGraphicMode();
 	}
@@ -285,8 +293,10 @@ public class BlueprintManager {
 		HUD.setVisible(true);
 
 		if (tool == null || (!hasData() && !hasSelection())) {
-			tool = BlueprintTools.get(0);
+			setCurrentTool(BlueprintTools.get(0));
 		}
+
+		tool.clearConfirmation();
 
 		hotbarSlot = player.getInventory().getSelectedSlot();
 
@@ -326,6 +336,20 @@ public class BlueprintManager {
 		LocalPlayer player = Minecraft.getInstance().player;
 		if (player == null) return;
 		if (!tool.isAvailable()) return;
+
+		BlueprintTool.Confirmation confirm = tool.getConfirmation();
+
+		if (confirm != null) {
+			if (action == ToolAction.LEFT) {
+				confirm.action().run();
+				tool.clearConfirmation();
+			}
+			else if (action == ToolAction.RIGHT) {
+				tool.clearConfirmation();
+			}
+
+			return;
+		}
 
 		tool.performAction(player, action);
 	}

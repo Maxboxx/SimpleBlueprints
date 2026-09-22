@@ -3,6 +3,7 @@ package maxboxx.blueprints.data;
 import maxboxx.blueprints.mixin.client.StructureTemplateMixins;
 import maxboxx.blueprints.utils.BlockUtil;
 import maxboxx.blueprints.graphics.world.BlueprintGraphic;
+import maxboxx.blueprints.utils.CommandUtil;
 import maxboxx.blueprints.utils.PositionUtil;
 import maxboxx.blueprints.utils.TickUtil;
 import net.minecraft.client.player.LocalPlayer;
@@ -114,6 +115,7 @@ public class BlueprintBlockData {
 		if (structure == null || blocks == null) return;
 		if (!player.isCreative()) return;
 
+		CommandUtil.hideCommandOutput();
 		TickUtil.TemporaryFreeze freeze = TickUtil.temporaryFreeze(player);
 
 		for (Block block : blocks) {
@@ -130,6 +132,7 @@ public class BlueprintBlockData {
 		}
 
 		freeze.unfreeze();
+		CommandUtil.restoreCommandOutput();
 	}
 
 	public BlueprintGraphic toGraphic(Level level) {
