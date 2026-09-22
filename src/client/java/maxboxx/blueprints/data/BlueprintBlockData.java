@@ -11,7 +11,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.ByteArrayTag;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -215,6 +217,8 @@ public class BlueprintBlockData {
 			return;
 		}
 
+		convertData(blockNbt);
+
 		structure.load(BuiltInRegistries.BLOCK, blockNbt);
 		blockCount = 0;
 
@@ -248,6 +252,8 @@ public class BlueprintBlockData {
 	}
 
 	public void loadSchematic(CompoundTag tag) {
+		convertData(tag);
+
 		structure = new StructureTemplate();
 		blocks    = new HashSet<>();
 		pos       = BlockPos.ZERO;
@@ -281,5 +287,33 @@ public class BlueprintBlockData {
 		}
 
 		sortedItems.sort((a, b) -> b.stack.getCount() - a.stack.getCount());
+	}
+
+	private static void convertData(CompoundTag tag) {
+		Optional<String> name = tag.getString("Name");
+		Optional<CompoundTag> props = tag.getCompound("Properties");
+
+		if (!tag.contains("id") && name.isPresent()) {
+			tag.putString("id", name.get());
+		}
+
+		if (!tag.contains("properties") && props.isPresent()) {
+			tag.put("properties", props.get());
+		}
+
+		tag.forEach((k, t) -> {
+			convertTag(t);
+		});
+	}
+
+	private static void convertTag(Tag tag) {
+		if (tag instanceof CompoundTag ct) {
+			convertData(ct);
+		}
+		else if (tag instanceof ListTag list) {
+			for (Tag item : list) {
+				convertTag(item);
+			}
+		}
 	}
 }
