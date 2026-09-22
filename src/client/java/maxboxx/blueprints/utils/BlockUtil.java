@@ -1,11 +1,19 @@
 package maxboxx.blueprints.utils;
 
 import maxboxx.blueprints.SimpleBlueprints;
+import maxboxx.blueprints.data.Settings;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
+import net.minecraft.world.entity.ai.behavior.SetEntityLookTarget;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -16,8 +24,10 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Queue;
 
 public class BlockUtil {
 	public enum PlaceMode {
@@ -28,8 +38,8 @@ public class BlockUtil {
 		public Component asText() {
 			return switch (this) {
 				case EVERYTHING -> Txt.key("paste_mode.everything");
-				case IN_AIR     -> Txt.key("paste_mode.in_air");
-				case BLOCKS     -> Txt.key("paste_mode.blocks");
+				case IN_AIR -> Txt.key("paste_mode.in_air");
+				case BLOCKS -> Txt.key("paste_mode.blocks");
 			};
 		}
 	}

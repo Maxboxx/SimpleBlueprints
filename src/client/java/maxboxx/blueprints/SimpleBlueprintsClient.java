@@ -3,6 +3,7 @@ package maxboxx.blueprints;
 import maxboxx.blueprints.data.Settings;
 import maxboxx.blueprints.graphics.world.WorldRenderer;
 import maxboxx.blueprints.tools.BlueprintTools;
+import maxboxx.blueprints.utils.CommandUtil;
 import net.fabricmc.api.ClientModInitializer;
 
 public class SimpleBlueprintsClient implements ClientModInitializer {
@@ -14,5 +15,7 @@ public class SimpleBlueprintsClient implements ClientModInitializer {
 
 		BlueprintTools.init();
 		BlueprintManager.init();
+
+		CommandUtil.init();
 	}
 }

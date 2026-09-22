@@ -1,17 +1,12 @@
 package maxboxx.blueprints.utils;
 
+import com.mojang.brigadier.Command;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.level.Level;
 
 public class TickUtil {
 	public static TemporaryFreeze temporaryFreeze(LocalPlayer player) {
-		boolean wasFrozen = isFrozen(player);
-
-		if (!wasFrozen) {
-			freeze(player);
-		}
-
-		return new TemporaryFreeze(wasFrozen, player);
+		return new TemporaryFreeze(player);
 	}
 
 	public static void freeze(LocalPlayer player) {
@@ -39,7 +34,22 @@ public class TickUtil {
 		return level.tickRateManager().isFrozen();
 	}
 
-	public record TemporaryFreeze(boolean wasFrozen, LocalPlayer player) {
+	public static class TemporaryFreeze {
+		private boolean wasFrozen = false;
+		private final LocalPlayer player;
+
+		private TemporaryFreeze(LocalPlayer player) {
+			CommandUtil.addCustom(() -> {
+				wasFrozen = isFrozen(player);
+
+				if (!wasFrozen) {
+					CommandUtil.sendCommandInstant(player, "tick", "freeze");
+				}
+			});
+
+			this.player = player;
+		}
+
 		public void unfreeze() {
 			if (!wasFrozen) {
 				TickUtil.unfreeze(player);

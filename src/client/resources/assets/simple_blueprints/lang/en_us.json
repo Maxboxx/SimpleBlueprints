@@ -96,5 +96,6 @@
   "simple_blueprints.setting.render_distance": "Render Distance",
   "simple_blueprints.setting.delete_tool": "Delete Tool",
   "simple_blueprints.setting.delete_tool.on": "Enabled",
-  "simple_blueprints.setting.delete_tool.off": "Disabled"
+  "simple_blueprints.setting.delete_tool.off": "Disabled",
+  "simple_blueprints.setting.commands_per_tick": "Commands Per Tick"
 }

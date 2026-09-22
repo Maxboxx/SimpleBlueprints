@@ -20,11 +20,13 @@ public class Settings {
 	public static final IntSetting SLICE_LAYERS = new IntSetting("slice_layers",1, 1, 32);
 	public static final IntSetting RENDER_DISTANCE = new IntSetting("render_distance",256, 0, 10000);
 	public static final BooleanSetting DELETE_TOOL = new BooleanSetting("delete_tool", true);
+	public static final IntSetting COMMANDS_PER_TICK = new IntSetting("commands_per_tick",1000, 1, 100000);
 
 	static {
 		settings.add(SLICE_LAYERS);
 		settings.add(RENDER_DISTANCE);
 		settings.add(DELETE_TOOL);
+		settings.add(COMMANDS_PER_TICK);
 	}
 
 	public static Iterable<Setting<?>> getSettings() {
