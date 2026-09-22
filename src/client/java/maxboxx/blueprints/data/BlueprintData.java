@@ -2,18 +2,24 @@ package maxboxx.blueprints.data;
 
 import maxboxx.blueprints.SimpleBlueprints;
 import maxboxx.blueprints.graphics.world.BlueprintGraphic;
+import maxboxx.blueprints.utils.FileUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.Tag;
 
+import java.io.File;
 import java.nio.file.Path;
 
 public class BlueprintData {
-	public static final String[] BLUEPRINT_FILTERS = new String[] {"*.dat"};
-	public static final String[] SCHEMATIC_FILTERS = new String[] {"*.nbt"};
-	public static final String[] IMPORT_FILTERS = new String[] {"*.dat", "*.nbt"};
+	public static final FileUtil.Filter BLUEPRINT_FILTER = new FileUtil.Filter("Blueprint", "dat");
+	public static final FileUtil.Filter SCHEMATIC_FILTER = new FileUtil.Filter("Schematic", "nbt");
+	public static final FileUtil.Filter BLUE_SHEM_FILTER = new FileUtil.Filter("Blueprint", "dat;nbt");
+
+	public static final FileUtil.Filter[] BLUEPRINT_FILTERS = new FileUtil.Filter[] {BLUEPRINT_FILTER};
+	public static final FileUtil.Filter[] SCHEMATIC_FILTERS = new FileUtil.Filter[] {SCHEMATIC_FILTER};
+	public static final FileUtil.Filter[] IMPORT_FILTERS    = new FileUtil.Filter[] {BLUE_SHEM_FILTER, BLUEPRINT_FILTER, SCHEMATIC_FILTER};
 
 	public boolean isActive = false;
 	public BlockPos min = BlockPos.ZERO, max = BlockPos.ZERO;

@@ -2,86 +2,122 @@ package maxboxx.blueprints.utils;
 
 import net.minecraft.client.Minecraft;
 import org.lwjgl.PointerBuffer;
+import org.lwjgl.sdl.SDLDialog;
+import org.lwjgl.sdl.SDL_DialogFileCallbackI;
+import org.lwjgl.sdl.SDL_DialogFileFilter;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-//import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
-import java.nio.ByteBuffer;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.io.File;
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 public class FileUtil {
-	private static final ExecutorService DIALOG_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
-		Thread t = new Thread(r, "Dialog-Thread");
-		t.setDaemon(true);
-		return t;
-	});
-
 	private static final AtomicBoolean DIALOG_STATE = new AtomicBoolean(false);
 
-	public static void openFileDialogAsync(String title, String[] filters, Consumer<String> callback) {
+	public record Filter(String name, String pattern) {
+
+	}
+
+	public static void openFileDialogAsync(Path defaultLocation, Filter[] filters, Consumer<String> callback) {
 		if (!DIALOG_STATE.compareAndSet(false, true)) {
 			return;
 		}
 
-		DIALOG_EXECUTOR.submit(() -> {
+		try {
+			SDL_DialogFileCallbackI dialogCallback = (userdata, fileList, filter) -> {
+				if (fileList == 0L) {
+					return;
+				}
+
+				PointerBuffer paths = MemoryUtil.memPointerBuffer(fileList, 1024);
+
+				for (int i = 0; i < paths.capacity(); i++) {
+					long pathAddress = paths.get(i);
+
+					if (pathAddress == 0L) {
+						break;
+					}
+
+					String path = MemoryUtil.memUTF8(pathAddress);
+
+					Minecraft.getInstance().execute(() -> {
+						callback.accept(path);
+					});
+				}
+			};
+
 			try (MemoryStack stack = MemoryStack.stackPush()) {
-				PointerBuffer buffer = toPointerBuffer(stack, filters);
+				SDL_DialogFileFilter.Buffer dialogFilters = SDL_DialogFileFilter.malloc(filters.length, stack);
 
-				String path = null;//TinyFileDialogs.tinyfd_openFileDialog(title, "", buffer, null, false);
+				for (int i = 0; i < filters.length; i++) {
+					Filter filter = filters[i];
+					dialogFilters.get(i).name(stack.UTF8(filter.name())).pattern(stack.UTF8(filter.pattern()));
+				}
 
-				Minecraft.getInstance().execute(() -> {
-					if (path == null) return;
-					callback.accept(path);
-				});
+				SDLDialog.SDL_ShowOpenFileDialog(
+					dialogCallback,
+					0L,
+					Minecraft.getInstance().getWindow().handle(),
+					dialogFilters,
+					stack.UTF8(defaultLocation + File.separator),
+					false
+				);
 			}
-			finally {
-				DIALOG_STATE.set(false);
-			}
-		});
+		}
+		finally {
+			DIALOG_STATE.set(false);
+		}
 	}
 
-	public static void saveFileDialogAsync(String title, String[] filters, Consumer<String> callback) {
+	public static void saveFileDialogAsync(Path defaultLocation, Filter[] filters, Consumer<String> callback) {
 		if (!DIALOG_STATE.compareAndSet(false, true)) {
 			return;
 		}
 
-		DIALOG_EXECUTOR.submit(() -> {
+		try {
+			SDL_DialogFileCallbackI dialogCallback = (userdata, fileList, filter) -> {
+				if (fileList == 0L) {
+					return;
+				}
+
+				PointerBuffer paths = MemoryUtil.memPointerBuffer(fileList, 1024);
+
+				for (int i = 0; i < paths.capacity(); i++) {
+					long pathAddress = paths.get(i);
+
+					if (pathAddress == 0L) {
+						break;
+					}
+
+					String path = MemoryUtil.memUTF8(pathAddress);
+
+					Minecraft.getInstance().execute(() -> {
+						callback.accept(path);
+					});
+				}
+			};
+
 			try (MemoryStack stack = MemoryStack.stackPush()) {
-				PointerBuffer buffer = toPointerBuffer(stack, filters);
+				SDL_DialogFileFilter.Buffer dialogFilters = SDL_DialogFileFilter.malloc(filters.length, stack);
 
-				String path = null;//TinyFileDialogs.tinyfd_saveFileDialog(title, "", buffer, null);
+				for (int i = 0; i < filters.length; i++) {
+					Filter filter = filters[i];
+					dialogFilters.get(i).name(stack.UTF8(filter.name())).pattern(stack.UTF8(filter.pattern()));
+				}
 
-				Minecraft.getInstance().execute(() -> {
-					if (path == null) return;
-					callback.accept(path);
-				});
+				SDLDialog.SDL_ShowSaveFileDialog(
+					dialogCallback,
+					0L,
+					Minecraft.getInstance().getWindow().handle(),
+					dialogFilters,
+					stack.UTF8(defaultLocation + File.separator)
+				);
 			}
-			finally {
-				DIALOG_STATE.set(false);
-			}
-		});
-	}
-
-	private static PointerBuffer toPointerBuffer(MemoryStack stack, String[] strings) {
-		return toPointerBuffer(stack, strings, false);
-	}
-
-	private static PointerBuffer toPointerBuffer(MemoryStack stack, String[] strings, boolean nullTerminate) {
-		PointerBuffer buffer = stack.mallocPointer(nullTerminate ? strings.length + 1 : strings.length);
-
-		for (String s : strings) {
-			ByteBuffer utf8 = stack.UTF8(s, true);
-			buffer.put(MemoryUtil.memAddress(utf8));
 		}
-
-		if (nullTerminate) {
-			buffer.put(0);
+		finally {
+			DIALOG_STATE.set(false);
 		}
-
-		buffer.flip();
-		return buffer;
 	}
 }
