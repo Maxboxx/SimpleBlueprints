@@ -1,19 +1,17 @@
 package maxboxx.blueprints.graphics.world;
 
-import com.mojang.blaze3d.IndexType;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.systems.RenderPass;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.ScissorState;
-import com.mojang.blaze3d.textures.FilterMode;
-import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.OutputTarget;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
@@ -23,11 +21,9 @@ import org.joml.Vector4f;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
 
 public class Pipeline {
 	private final RenderPipeline pipeline;
-	private OutputTarget target;
 
 	private Identifier texture;
 	private boolean hasLightmap;
@@ -35,15 +31,9 @@ public class Pipeline {
 
 	public Pipeline(RenderPipeline pipeline) {
 		this.pipeline = pipeline;
-		this.target = OutputTarget.MAIN_TARGET;
 		this.texture = null;
 		this.hasLightmap = false;
 		this.hasModelOffset = false;
-	}
-
-	public Pipeline setTarget(OutputTarget target) {
-		this.target = target;
-		return this;
 	}
 
 	public Pipeline setTexture(Identifier texture) {
@@ -87,12 +77,12 @@ public class Pipeline {
 			new Matrix4f()
 		);
 
-		RenderTarget renderTarget = this.target.getRenderTarget();
-		GpuTextureView colorTexture = RenderSystem.outputColorTextureOverride != null ? RenderSystem.outputColorTextureOverride : renderTarget.getColorTextureView();
-		GpuTextureView depthTexture = renderTarget.useDepth ? (RenderSystem.outputDepthTextureOverride != null ? RenderSystem.outputDepthTextureOverride : renderTarget.getDepthTextureView()) : null;
+		RenderTarget renderTarget = context.gameRenderer().mainRenderTarget();
+		GpuTextureView colorTexture = renderTarget.getColorTextureView();
+		GpuTextureView depthTexture = renderTarget.hasDepth() ? renderTarget.getDepthTextureView() : null;
 
 		try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Pipeline Draw", colorTexture, Optional.empty(), depthTexture, OptionalDouble.empty())) {
-			renderPass.setPipeline(this.pipeline);
+			renderPass.setPipeline(RenderSystem.getCompiledPipeline(this.pipeline));
 
 			ScissorState scissorState = RenderSystem.getScissorStateForRenderTypeDraws();
 
@@ -103,7 +93,7 @@ public class Pipeline {
 			if (this.texture != null) {
 				AbstractTexture tex = Minecraft.getInstance().getTextureManager().getTexture(this.texture);
 
-				renderPass.bindTexture(
+				renderPass.setUniform(
 					"Sampler0",
 					tex.getTextureView(),
 					tex.getSampler()
@@ -111,7 +101,7 @@ public class Pipeline {
 			}
 
 			if (hasLightmap) {
-				renderPass.bindTexture(
+				renderPass.setUniform(
 					"Sampler2",
 					Minecraft.getInstance().gameRenderer.lightmap(),
 					RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)

@@ -2,6 +2,7 @@ package maxboxx.blueprints.graphics.world;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import maxboxx.blueprints.SimpleBlueprints;
 import maxboxx.blueprints.utils.LightUtil;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.ARGB;
@@ -153,6 +154,11 @@ public class VertexCache implements VertexConsumer {
 
 	@Override
 	public @NotNull VertexConsumer setUv2(int i, int j) {
+		return this;
+	}
+
+	@Override
+	public @NotNull VertexConsumer setUv3(float u, float v) {
 		return this;
 	}
 

@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
+//import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 import java.nio.ByteBuffer;
 import java.util.concurrent.ExecutorService;
@@ -30,7 +30,7 @@ public class FileUtil {
 			try (MemoryStack stack = MemoryStack.stackPush()) {
 				PointerBuffer buffer = toPointerBuffer(stack, filters);
 
-				String path = TinyFileDialogs.tinyfd_openFileDialog(title, "", buffer, null, false);
+				String path = null;//TinyFileDialogs.tinyfd_openFileDialog(title, "", buffer, null, false);
 
 				Minecraft.getInstance().execute(() -> {
 					if (path == null) return;
@@ -52,7 +52,7 @@ public class FileUtil {
 			try (MemoryStack stack = MemoryStack.stackPush()) {
 				PointerBuffer buffer = toPointerBuffer(stack, filters);
 
-				String path = TinyFileDialogs.tinyfd_saveFileDialog(title, "", buffer, null);
+				String path = null;//TinyFileDialogs.tinyfd_saveFileDialog(title, "", buffer, null);
 
 				Minecraft.getInstance().execute(() -> {
 					if (path == null) return;

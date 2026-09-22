@@ -72,7 +72,7 @@ public class BlueprintBlockData {
 		for (int x = 0; x < size.getX(); x++) {
 			for (int y = 0; y < size.getY(); y++) {
 				for (int z = 0; z < size.getZ(); z++) {
-					BlockState state = level.getBlockState(new BlockPos(position.offset(new Vec3i(x, y, z))));
+					BlockState state = level.getBlockState(position.offset(new Vec3i(x, y, z)));
 
 					if (BlockUtil.isPrimaryBlock(state)) {
 						Block block = state.getBlock();

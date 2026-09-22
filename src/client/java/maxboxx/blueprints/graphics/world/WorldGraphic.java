@@ -1,8 +1,9 @@
 package maxboxx.blueprints.graphics.world;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 import maxboxx.blueprints.SimpleBlueprints;
 import net.minecraft.client.renderer.MappableRingBuffer;
 import net.minecraft.world.phys.AABB;
@@ -38,7 +39,12 @@ public abstract class WorldGraphic {
 	public abstract void render(WorldRenderer.Context context);
 
 	public void generateMesh(BufferBuilder buffer) {
-		MeshData meshData = buffer.buildOrThrow();
+		MeshData meshData = buffer.build();
+
+		if (meshData == null) {
+			indexCount = 0;
+			return;
+		}
 
 		MeshData.DrawState drawState = meshData.drawState();
 		VertexFormat format = drawState.format();
