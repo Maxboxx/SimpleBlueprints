@@ -21,7 +21,7 @@ public class Settings {
 	public static final IntSetting RENDER_DISTANCE = new IntSetting("render_distance",256, 0, 10000);
 	public static final BooleanSetting CONFIRM_DELETE = new BooleanSetting("confirm_delete", true);
 	public static final IntSetting COMMANDS_PER_TICK = new IntSetting("commands_per_tick",1000, 1, 100000);
-	public static final BooleanSetting HIDE_COMMANDS = new BooleanSetting("hide_commands", true);
+	public static final BooleanSetting HIDE_COMMANDS = new BooleanSetting("hide_commands", false);
 
 	static {
 		settings.add(SLICE_LAYERS);
