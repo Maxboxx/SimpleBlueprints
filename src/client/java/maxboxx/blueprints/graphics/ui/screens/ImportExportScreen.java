@@ -87,7 +87,7 @@ public class ImportExportScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(@NotNull GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractBackground(@NotNull GuiGraphicsExtractor context) {
 		int originX = context.guiWidth() / 2;
 		int originY = context.guiHeight() / 2 + 30;
 
@@ -96,13 +96,13 @@ public class ImportExportScreen extends Screen {
 		exportSchematicButton.setPosition(originX + HALF_GAP, originY);
 		cancelButton.setPosition(originX - COL_WIDTH / 2, originY + 40);
 
-		exportButton.visible = BlueprintManager.hasData();
-		exportSchematicButton.visible = BlueprintManager.hasData();
+		exportButton.setVisible(BlueprintManager.hasData());
+		exportSchematicButton.setVisible(BlueprintManager.hasData());
 
 		context.fill(originX - COL_WIDTH_GAP - 5, originY - 105, originX - HALF_GAP + 5, originY + 25, 0x44000000);
 		context.fill(originX + HALF_GAP - 5, originY - 105, originX + HALF_GAP + COL_WIDTH + 5, originY + 25, 0x44000000);
 
-		super.extractBackground(context, mouseX, mouseY, delta);
+		super.extractBackground(context);
 
 		int selectedSlot = BlueprintManager.getBlueprintSlot() + 1;
 

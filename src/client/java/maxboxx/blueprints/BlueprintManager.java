@@ -668,7 +668,7 @@ public class BlueprintManager {
 
 		if (showBlocks && data.isVisible) {
 			data.graphic.setPosition(data.min);
-			WorldRenderer.addGraphic(data.graphic);
+			//WorldRenderer.addGraphic(data.graphic);
 		}
 	}
 

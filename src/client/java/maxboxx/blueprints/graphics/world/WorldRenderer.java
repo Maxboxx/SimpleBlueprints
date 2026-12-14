@@ -1,31 +1,22 @@
 package maxboxx.blueprints.graphics.world;
 
-import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.BlendFunction;
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
-import com.mojang.renderpearl.api.pipeline.DepthStencilState;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import maxboxx.blueprints.BlueprintManager;
-import maxboxx.blueprints.SimpleBlueprints;
 import maxboxx.blueprints.data.Color;
 import maxboxx.blueprints.data.Settings;
-import net.fabricmc.fabric.api.client.rendering.v1.SubmitRenderPhases;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderPassRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelTerrainRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
-import net.minecraft.client.renderer.feature.FeatureRendererType;
-import net.minecraft.client.renderer.feature.submit.TranslucentSubmit;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.variant.BlockRenderPipelineVariant;
+import net.minecraft.client.renderer.pipeline.variant.DebugPrimitiveRenderPipelineVariant;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
@@ -33,50 +24,40 @@ import org.joml.Vector4f;
 import java.util.*;
 
 public class WorldRenderer {
-	public static final Pipeline FILLED_NO_DEPTH = new Pipeline(RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-		.withLocation(Identifier.fromNamespaceAndPath(SimpleBlueprints.MOD_ID, "pipeline/filled_no_depth"))
-		.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-		.withPrimitiveTopology(PrimitiveTopology.QUADS)
-		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-		.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-		.withCull(true)
-		.build()
-	));
-
-	public static final Pipeline FILLED_QUADS = new Pipeline(RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-		.withLocation(Identifier.fromNamespaceAndPath(SimpleBlueprints.MOD_ID, "pipeline/filled2"))
-		.withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-		.withPrimitiveTopology(PrimitiveTopology.QUADS)
-		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-		.withCull(true)
-		.build()
-	));
-
-	private static final RenderPipeline TRANSLUCENT_BLOCKS = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.BLOCK_SNIPPET)
-		.withLocation(Identifier.fromNamespaceAndPath(SimpleBlueprints.MOD_ID, "pipeline/block"))
-		//.withSampler("Sampler0")
-		//.withSampler("Sampler2")
-		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-		.withShaderDefine("ALPHA_CUTOUT", 0.1f)
-		.build()
+	public static final Pipeline FILLED_NO_DEPTH = new Pipeline(
+		RenderPipelines.debugPrimitive(
+			new RenderPipelines.DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)
+		)
 	);
+
+	public static final Pipeline FILLED_QUADS = new Pipeline(
+		RenderPipelines.debugPrimitive(
+			new RenderPipelines.DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)
+		)
+	);
+
+	private static final RenderPipeline TRANSLUCENT_BLOCKS = RenderPipelines.block(new RenderPipelines.BlockParameters(BlockRenderPipelineVariant.TRANSLUCENT, null));
 
 	public static final Pipeline BLOCK_PIPELINE = new Pipeline(TRANSLUCENT_BLOCKS).setTexture(TextureAtlas.LOCATION_BLOCKS).useLightmap().useModelOffset();
 
-	private static final ByteBufferBuilder ALLOCATOR = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
+	static final StagedVertexBuffer STAGED_BUFFER = new StagedVertexBuffer(() -> "World Graphic Buffer", RenderType.SMALL_BUFFER_SIZE);
+	static final ByteBufferBuilder ALLOCATOR = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
 
 	private static final HashSet<WorldGraphic> activeGraphics = new HashSet<>();
 	private static final HashSet<WorldGraphic> lateGraphics = new HashSet<>();
 
-	public record Context(PoseStack matrices, BufferBuilder builder, LevelRenderContext context) {
+	public record Context(PoseStack matrices, VertexConsumer builder, LevelTerrainRenderContext context) {
 
 	}
 
 	public static void init() {
-		LevelRenderEvents.END_MAIN.register(WorldRenderer::renderGraphics);
+		LevelRenderEvents.BEFORE_RENDER_PASS.register(WorldRenderer::prepareGraphics);
+		LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(WorldRenderer::renderGraphics);
+		LevelRenderEvents.AFTER_RENDER_PASS.register(_ -> WorldRenderer.endFrame());
 	}
 
 	public static void cleanup() {
+		STAGED_BUFFER.close();
 		ALLOCATOR.close();
 
 		for (WorldGraphic graphic : activeGraphics) {
@@ -105,38 +86,67 @@ public class WorldRenderer {
 		lateGraphics.remove(graphic);
 	}
 
-	private static void renderGraphics(LevelRenderContext context) {
+	private static void prepareGraphics(LevelTerrainRenderContext context) {
 		Frustum frustum = Minecraft.getInstance().gameRenderer.mainCamera().getCullFrustum();
 		Vec3 camPos = Minecraft.getInstance().gameRenderer.mainCamera().position();
 
+		boolean prepared = false;
+
 		for (WorldGraphic graphic : activeGraphics) {
-			renderGraphic(context, graphic, frustum, camPos);
+			prepared |= prepareGraphic(context, graphic, frustum, camPos);
 		}
 
 		for (WorldGraphic graphic : lateGraphics) {
-			renderGraphic(context, graphic, frustum, camPos);
+			prepared |= prepareGraphic(context, graphic, frustum, camPos);
+		}
+
+		if (prepared) {
+			//STAGED_BUFFER.upload();
 		}
 	}
 
-	private static void renderGraphic(LevelRenderContext context, WorldGraphic graphic, Frustum frustum, Vec3 camPos) {
+	private static void renderGraphics(LevelRenderPassRenderContext context) {
+		for (WorldGraphic graphic : activeGraphics) {
+			renderGraphic(context, graphic);
+		}
+
+		for (WorldGraphic graphic : lateGraphics) {
+			renderGraphic(context, graphic);
+		}
+	}
+
+	private static void endFrame() {
+		//STAGED_BUFFER.endFrame();
+	}
+
+	private static boolean prepareGraphic(LevelTerrainRenderContext context, WorldGraphic graphic, Frustum frustum, Vec3 camPos) {
 		AABB bounds = graphic.bounds();
 
 		if (!frustum.isVisible(bounds)) {
-			return;
+			graphic.renderMode = WorldGraphic.RenderMode.Skip;
+			return false;
 		}
 
 		int renderDist = Settings.RENDER_DISTANCE.getValue();
 
 		if (renderDist > 0 && bounds.distanceToSqr(camPos) > renderDist * renderDist) {
-			return;
+			graphic.renderMode = WorldGraphic.RenderMode.Skip;
+			return false;
 		}
 
 		WorldGraphic.RenderMode mode = graphic.mode();
+		graphic.renderMode = mode;
 
 		if (mode == WorldGraphic.RenderMode.Render) {
 			buildGraphic(context, graphic);
+			return true;
 		}
-		else if (mode == WorldGraphic.RenderMode.Skip) {
+
+		return false;
+	}
+
+	private static void renderGraphic(LevelRenderPassRenderContext context, WorldGraphic graphic) {
+		if (graphic.renderMode == WorldGraphic.RenderMode.Skip) {
 			return;
 		}
 
@@ -145,10 +155,9 @@ public class WorldRenderer {
 		graphic.getPipeline().draw(context, graphic, color);
 	}
 
-	private static void buildGraphic(LevelRenderContext context, WorldGraphic graphic) {
-		PoseStack matrices = context.poseStack();
-		BufferBuilder builder = new BufferBuilder(ALLOCATOR, graphic.getPipeline().getPipeline().getPrimitiveTopology(), graphic.getPipeline().getPipeline().getVertexFormatBinding(0));
-
+	private static void buildGraphic(LevelTerrainRenderContext context, WorldGraphic graphic) {
+		PoseStack matrices = new PoseStack();
+		BufferBuilder builder = graphic.prepareBuilder();
 		graphic.render(new Context(matrices, builder, context));
 		graphic.generateMesh(builder);
 	}

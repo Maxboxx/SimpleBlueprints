@@ -1,26 +1,21 @@
 package maxboxx.blueprints.graphics.world;
 
-import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.ScissorState;
+import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.textures.FilterMode;
-import com.mojang.renderpearl.api.textures.GpuTextureView;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderPassRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.StagedVertexBuffer;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-
-import java.util.Optional;
-import java.util.OptionalDouble;
 
 public class Pipeline {
 	private final RenderPipeline pipeline;
@@ -55,12 +50,14 @@ public class Pipeline {
 		return pipeline;
 	}
 
-	public void draw(LevelRenderContext context, WorldGraphic graphic, Vector4f color) {
+	public void draw(LevelRenderPassRenderContext context, WorldGraphic graphic, Vector4f color) {
 		if (graphic.indexCount <= 0) return;
 
-		RenderSystem.AutoStorageIndexBuffer autoIndices = RenderSystem.getSequentialBuffer(pipeline.getPrimitiveTopology());
-		GpuBuffer indices = autoIndices.getBuffer(graphic.indexCount);
-		IndexType indexType = autoIndices.type();
+		//StagedVertexBuffer.ExecuteInfo info = graphic.getExecuteInfo();
+
+		//if (info == null) {
+		//	return;
+		//}
 
 		Vec3 pos = context.levelState().cameraRenderState.pos;
 		Vector3f offset = new Vector3f(-(float)pos.x, -(float)pos.y, -(float)pos.z).add(graphic.origin());
@@ -70,6 +67,10 @@ public class Pipeline {
 			offset = new Vector3f();
 		}
 
+		RenderSystem.AutoStorageIndexBuffer autoIndices = RenderSystem.getSequentialBuffer(pipeline.getPrimitiveTopology());
+		GpuBuffer indices = autoIndices.getBuffer(graphic.indexCount);
+		IndexType indexType = autoIndices.type();
+
 		GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
 			RenderSystem.getModelViewMatrixCopy(),
 			color,
@@ -77,47 +78,49 @@ public class Pipeline {
 			new Matrix4f()
 		);
 
-		RenderTarget renderTarget = context.gameRenderer().mainRenderTarget();
-		GpuTextureView colorTexture = renderTarget.getColorTextureView();
-		GpuTextureView depthTexture = renderTarget.hasDepth() ? renderTarget.getDepthTextureView() : null;
+		RenderPass renderPass = context.renderPass();
 
-		try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Pipeline Draw", colorTexture, Optional.empty(), depthTexture, OptionalDouble.empty())) {
-			renderPass.setPipeline(RenderSystem.getCompiledPipeline(this.pipeline));
+		renderPass.pushDebugGroup(() -> "Simple Blueprints Render Pipeline");
 
-			ScissorState scissorState = RenderSystem.getScissorStateForRenderTypeDraws();
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(this.pipeline, renderPass.activeSubpass()));
 
-			if (scissorState.enabled()) {
-				renderPass.enableScissor(scissorState.x(), scissorState.y(), scissorState.width(), scissorState.height());
-			}
+        //ScissorState scissorState = RenderSystem.getScissorStateForRenderTypeDraws();
 
-			if (this.texture != null) {
-				AbstractTexture tex = Minecraft.getInstance().getTextureManager().getTexture(this.texture);
+        //if (scissorState.enabled()) {
+        //    renderPass.enableScissor(scissorState.x(), scissorState.y(), scissorState.width(), scissorState.height());
+        //}
 
-				renderPass.setUniform(
-					"Sampler0",
-					tex.getTextureView(),
-					tex.getSampler()
-				);
-			}
+        RenderSystem.bindDefaultUniforms(renderPass);
+        renderPass.setUniform("DynamicTransforms", dynamicTransforms);
 
-			if (hasLightmap) {
-				renderPass.setUniform(
-					"Sampler2",
-					Minecraft.getInstance().gameRenderer.lightmap(),
-					RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
-				);
-			}
+		if (this.texture != null) {
+			TextureHandle tex = Minecraft.getInstance().getTextureManager().getTexture(this.texture);
 
-			RenderSystem.bindDefaultUniforms(renderPass);
-			renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-			renderPass.setVertexBuffer(0, graphic.vertexBuffer.currentBuffer().slice());
-
-			renderPass.setIndexBuffer(indices, indexType);
-			renderPass.drawIndexed(graphic.indexCount, 1, 0, 0, 0);
+			renderPass.setUniform(
+				"Sampler0",
+				tex.textureView(),
+				tex.sampler()
+			);
 		}
+
+		if (hasLightmap) {
+			renderPass.setUniform(
+				"Sampler2",
+				Minecraft.getInstance().gameRenderer.lightmap(),
+				RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)
+			);
+		}
+
+        renderPass.setVertexBuffer(0, graphic.vertexBuffer.currentBuffer().slice());
+
+        renderPass.setIndexBuffer(indices, indexType);
+        renderPass.drawIndexed(graphic.indexCount, 1, 0, 0, 0);
 
 		if (!hasModelOffset) {
 			RenderSystem.getModelViewStack().popMatrix();
 		}
+
+		renderPass.popDebugGroup();
+		//graphic.endFrame();
 	}
 }

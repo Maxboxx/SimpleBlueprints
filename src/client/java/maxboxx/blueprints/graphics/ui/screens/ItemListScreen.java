@@ -41,17 +41,17 @@ public class ItemListScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(@NotNull GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractBackground(@NotNull GuiGraphicsExtractor context) {
 		closeButton.setPosition(context.guiWidth() / 2 - closeButton.getWidth() / 2, context.guiHeight() - 25);
 
-		super.extractBackground(context, mouseX, mouseY, delta);
+		super.extractBackground(context);
 
 		ItemRenderer.renderGrid(context, items, BlueprintManager.getBlockListMode(), true);
 
-		int index = ItemRenderer.getItemIndexAtPosition(width, height, items, mouseX, mouseY, true);
+		int index = ItemRenderer.getItemIndexAtPosition(width, height, items, context.mouseX(), context.mouseY(), true);
 
 		if (index >= 0) {
-			context.setTooltipForNextFrame(items.get(index).stack().getHoverName(), mouseX, mouseY);
+			context.setTooltipForNextFrame(items.get(index).stack().getHoverName(), context.mouseX(), context.mouseY());
 		}
 	}
 

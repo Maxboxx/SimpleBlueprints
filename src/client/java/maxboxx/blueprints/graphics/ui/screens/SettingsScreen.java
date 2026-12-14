@@ -82,10 +82,10 @@ public class SettingsScreen extends BaseScreen {
 	}
 
 	@Override
-	public void extractBackground(@NotNull GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractBackground(@NotNull GuiGraphicsExtractor context) {
 		closeButton.setPosition(context.guiWidth() / 2 - closeButton.getWidth() / 2, context.guiHeight() - 30);
 
-		super.extractBackground(context, mouseX, mouseY, delta);
+		super.extractBackground(context);
 
 		Font font = Minecraft.getInstance().font;
 

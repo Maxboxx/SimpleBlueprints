@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.jetbrains.annotations.NotNull;
 
@@ -66,7 +65,7 @@ public class SlotOptionsScreen extends BaseScreen {
 	}
 
 	@Override
-	public void extractBackground(@NotNull GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractBackground(@NotNull GuiGraphicsExtractor context) {
 		int originX = context.guiWidth() / 2;
 		int originY = context.guiHeight() / 2;
 
@@ -74,7 +73,7 @@ public class SlotOptionsScreen extends BaseScreen {
 		persistenceButton.setPosition(originX - closeButton.getWidth() / 2, originY + 30);
 		closeButton.setPosition(originX - closeButton.getWidth() / 2, originY + 60);
 
-		super.extractBackground(context, mouseX, mouseY, delta);
+		super.extractBackground(context);
 
 		context.text(font, Txt.key("slot_options.name"), originX - WIDGET_WIDTH / 2, nameField.getY() - 12, 0xffffffff);
 	}

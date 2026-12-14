@@ -1,11 +1,11 @@
 package maxboxx.blueprints.graphics.world;
 
+import com.mojang.blaze3d.vertex.*;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.vertex.*;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import maxboxx.blueprints.SimpleBlueprints;
 import net.minecraft.client.renderer.MappableRingBuffer;
+import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.world.phys.AABB;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryUtil;
@@ -15,6 +15,9 @@ public abstract class WorldGraphic {
 
 	MappableRingBuffer vertexBuffer = null;
 	int indexCount = 0;
+
+	StagedVertexBuffer.Draw draw;
+	RenderMode renderMode;
 
 	public enum RenderMode {
 		Render,
@@ -38,6 +41,23 @@ public abstract class WorldGraphic {
 
 	public abstract void render(WorldRenderer.Context context);
 
+	BufferBuilder prepareBuilder() {
+		VertexFormat formatBinding = pipeline.getPipeline().getVertexFormatBinding(0);
+
+		assert formatBinding != null;
+
+		//PrimitiveTopology primitive = pipeline.getPipeline().getPrimitiveTopology();
+		//draw = WorldRenderer.STAGED_BUFFER.appendDraw(formatBinding, primitive, primitive == PrimitiveTopology.QUADS ? RenderSystem.getProjectionType().vertexSorting() : null);
+		//return WorldRenderer.STAGED_BUFFER.getVertexBuilder(draw);
+
+		return new BufferBuilder(WorldRenderer.ALLOCATOR, pipeline.getPipeline().getPrimitiveTopology(), formatBinding);
+	}
+
+	StagedVertexBuffer.ExecuteInfo getExecuteInfo() {
+		if (draw == null) return null;
+		return WorldRenderer.STAGED_BUFFER.getExecuteInfo(draw);
+	}
+
 	public void generateMesh(BufferBuilder buffer) {
 		MeshData meshData = buffer.build();
 
@@ -47,7 +67,9 @@ public abstract class WorldGraphic {
 		}
 
 		MeshData.DrawState drawState = meshData.drawState();
-		VertexFormat format = drawState.format();
+		VertexFormat format = pipeline.getPipeline().getVertexFormatBinding(0);
+
+		assert format != null;
 
 		int vertexSize = drawState.vertexCount() * format.getVertexSize();
 
@@ -68,6 +90,7 @@ public abstract class WorldGraphic {
 
 		meshData.close();
 	}
+
 
 	public void cleanup() {
 		if (vertexBuffer != null) {

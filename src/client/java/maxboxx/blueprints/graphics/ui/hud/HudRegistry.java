@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 public class HudRegistry {
 	public static void register(HudGraphic graphic) {
 		if (graphic.target() == null) {
-			HudElementRegistry.addLast(graphic.id(), (context, ticks) -> {
+			HudElementRegistry.addLast(graphic.id(), (context) -> {
 				if (graphic.isHidden()) {
 					return;
 				}
@@ -16,7 +16,7 @@ public class HudRegistry {
 			return;
 		}
 
-		HudElementRegistry.attachElementAfter(graphic.target(), graphic.id(), (context, ticks) -> {
+		HudElementRegistry.attachElementAfter(graphic.target(), graphic.id(), (context) -> {
 			if (graphic.isHidden()) {
 				return;
 			}

@@ -1,9 +1,10 @@
 package maxboxx.blueprints.mixin.client;
 
+import com.mojang.brigadier.context.SuggestionContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import maxboxx.blueprints.BlueprintManager;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.core.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -16,11 +17,12 @@ import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
-@Mixin(SharedSuggestionProvider.class)
+@Mixin(SuggestionContext.class)
 public interface SharedSuggestionProviderMixins {
-	@Invoker("suggest")
+	/*@Invoker("suggest")
 	static CompletableFuture<Suggestions> invokeSuggest(Iterable<String> iterable, SuggestionsBuilder suggestionsBuilder) {
 		throw new AssertionError();
+		CommandSuggestions.SuggestionsList
 	}
 
 	@Inject(at = @At("HEAD"), method = "suggestCoordinates", cancellable = true)
@@ -36,5 +38,5 @@ public interface SharedSuggestionProviderMixins {
 
 			callBackInfo.setReturnValue(invokeSuggest(list, builder));
 		}
-	}
+	}*/
 }

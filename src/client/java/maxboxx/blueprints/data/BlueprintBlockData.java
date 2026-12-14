@@ -65,7 +65,7 @@ public class BlueprintBlockData {
 	}
 
 	public void loadFromWorld(Level level, BlockPos position, Vec3i size) {
-		structure = new StructureTemplate();
+		structure = StructureTemplateMixins.createEmpty();
 		blocks    = new HashSet<>();
 		pos       = position;
 		blockCount = 0;
@@ -100,7 +100,7 @@ public class BlueprintBlockData {
 
 		sortedItems.sort((a, b) -> b.stack.getCount() - a.stack.getCount());
 
-		structure.fillFromWorld(
+		((StructureTemplateMixins)structure).fillFromLevel(
 			level,
 			position,
 			size,
@@ -205,7 +205,7 @@ public class BlueprintBlockData {
 	}
 
 	public void load(CompoundTag tag, BlockPos position) {
-		structure = new StructureTemplate();
+		structure = StructureTemplate.EMPTY;
 		blocks    = new HashSet<>();
 		pos       = position;
 
@@ -219,7 +219,7 @@ public class BlueprintBlockData {
 
 		convertData(blockNbt);
 
-		structure.load(BuiltInRegistries.BLOCK, blockNbt);
+		structure = StructureTemplate.load(BuiltInRegistries.BLOCK, blockNbt);
 		blockCount = 0;
 
 		HashMap<Item, Integer> itemData = new HashMap<>();
@@ -254,11 +254,10 @@ public class BlueprintBlockData {
 	public void loadSchematic(CompoundTag tag) {
 		convertData(tag);
 
-		structure = new StructureTemplate();
 		blocks    = new HashSet<>();
 		pos       = BlockPos.ZERO;
 		blockCount = 0;
-		structure.load(BuiltInRegistries.BLOCK, tag);
+		structure = StructureTemplate.load(BuiltInRegistries.BLOCK, tag);
 
 		HashMap<Item, Integer> itemData = new HashMap<>();
 
