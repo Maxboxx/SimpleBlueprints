@@ -25,6 +25,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.material.PushReaction;
 
 import java.util.*;
 
@@ -120,17 +121,25 @@ public class BlueprintBlockData {
 		CommandUtil.hideCommandOutput();
 		TickUtil.TemporaryFreeze freeze = TickUtil.temporaryFreeze(player);
 
-		for (Block block : blocks) {
-			List<StructureTemplate.StructureBlockInfo> blockInfos = structure.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block);
+		List<StructureTemplate.StructureBlockInfo> blockInfos = new ArrayList<>();
 
-			for (StructureTemplate.StructureBlockInfo info : blockInfos) {
-				BlockUtil.placeBlock(
-					player,
-					PositionUtil.mirrorAndRotateInBox(info.pos(), size(), mirrorRotation.mirror(), mirrorRotation.rotation()).offset(position),
-					info.state().mirror(mirrorRotation.mirror()).rotate(mirrorRotation.rotation()),
-					mode
-				);
-			}
+		for (Block block : blocks) {
+			blockInfos.addAll(structure.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), block));
+		}
+
+		blockInfos.sort((a, b) -> {
+			int sDiff = BlockUtil.compareStability(a.state(), b.state());
+			if (sDiff != 0) return -sDiff;
+			return a.pos().getY() - b.pos().getY();
+		});
+
+		for (StructureTemplate.StructureBlockInfo info : blockInfos) {
+			BlockUtil.placeBlock(
+				player,
+				PositionUtil.mirrorAndRotateInBox(info.pos(), size(), mirrorRotation.mirror(), mirrorRotation.rotation()).offset(position),
+				info.state().mirror(mirrorRotation.mirror()).rotate(mirrorRotation.rotation()),
+				mode
+			);
 		}
 
 		freeze.unfreeze();

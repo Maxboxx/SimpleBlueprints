@@ -5,7 +5,6 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import maxboxx.blueprints.SimpleBlueprints;
 import net.minecraft.client.renderer.MappableRingBuffer;
-import net.minecraft.client.renderer.StagedVertexBuffer;
 import net.minecraft.world.phys.AABB;
 import org.joml.Vector3f;
 import org.lwjgl.system.MemoryUtil;
@@ -16,7 +15,6 @@ public abstract class WorldGraphic {
 	MappableRingBuffer vertexBuffer = null;
 	int indexCount = 0;
 
-	StagedVertexBuffer.Draw draw;
 	RenderMode renderMode;
 
 	public enum RenderMode {
@@ -43,19 +41,8 @@ public abstract class WorldGraphic {
 
 	BufferBuilder prepareBuilder() {
 		VertexFormat formatBinding = pipeline.getPipeline().getVertexFormatBinding(0);
-
 		assert formatBinding != null;
-
-		//PrimitiveTopology primitive = pipeline.getPipeline().getPrimitiveTopology();
-		//draw = WorldRenderer.STAGED_BUFFER.appendDraw(formatBinding, primitive, primitive == PrimitiveTopology.QUADS ? RenderSystem.getProjectionType().vertexSorting() : null);
-		//return WorldRenderer.STAGED_BUFFER.getVertexBuilder(draw);
-
 		return new BufferBuilder(WorldRenderer.ALLOCATOR, pipeline.getPipeline().getPrimitiveTopology(), formatBinding);
-	}
-
-	StagedVertexBuffer.ExecuteInfo getExecuteInfo() {
-		if (draw == null) return null;
-		return WorldRenderer.STAGED_BUFFER.getExecuteInfo(draw);
 	}
 
 	public void generateMesh(BufferBuilder buffer) {

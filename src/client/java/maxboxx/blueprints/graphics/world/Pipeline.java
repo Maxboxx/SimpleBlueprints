@@ -53,12 +53,6 @@ public class Pipeline {
 	public void draw(LevelRenderPassRenderContext context, WorldGraphic graphic, Vector4f color) {
 		if (graphic.indexCount <= 0) return;
 
-		//StagedVertexBuffer.ExecuteInfo info = graphic.getExecuteInfo();
-
-		//if (info == null) {
-		//	return;
-		//}
-
 		Vec3 pos = context.levelState().cameraRenderState.pos;
 		Vector3f offset = new Vector3f(-(float)pos.x, -(float)pos.y, -(float)pos.z).add(graphic.origin());
 
@@ -81,14 +75,7 @@ public class Pipeline {
 		RenderPass renderPass = context.renderPass();
 
 		renderPass.pushDebugGroup(() -> "Simple Blueprints Render Pipeline");
-
 		renderPass.setPipeline(RenderSystem.getCompiledPipeline(this.pipeline, renderPass.activeSubpass()));
-
-        //ScissorState scissorState = RenderSystem.getScissorStateForRenderTypeDraws();
-
-        //if (scissorState.enabled()) {
-        //    renderPass.enableScissor(scissorState.x(), scissorState.y(), scissorState.width(), scissorState.height());
-        //}
 
         RenderSystem.bindDefaultUniforms(renderPass);
         renderPass.setUniform("DynamicTransforms", dynamicTransforms);
@@ -121,6 +108,5 @@ public class Pipeline {
 		}
 
 		renderPass.popDebugGroup();
-		//graphic.endFrame();
 	}
 }

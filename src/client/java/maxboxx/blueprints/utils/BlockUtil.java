@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.material.PushReaction;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -125,6 +126,25 @@ public class BlockUtil {
 				}
 			}
 		}
+	}
+
+	public static int compareStability(BlockState a, BlockState b) {
+		var aReaction = a.getPistonPushReaction();
+		var bReaction = b.getPistonPushReaction();
+
+		if (aReaction == bReaction) return 0;
+
+		return pushStability(aReaction) - pushStability(bReaction);
+	}
+
+	private static int pushStability(PushReaction reaction) {
+		return switch (reaction) {
+			case PushReaction.IMMOVEABLE -> 3;
+			case PushReaction.PUSH -> 2;
+			case PushReaction.PUSH_PULL -> 1;
+			case PushReaction.POPPED -> -1;
+			default -> 0;
+		};
 	}
 
 	private static String getPropertyValueString(Property.Value<?> entry) {

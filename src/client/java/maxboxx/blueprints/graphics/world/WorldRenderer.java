@@ -2,7 +2,6 @@ package maxboxx.blueprints.graphics.world;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.*;
-import com.mojang.renderpearl.api.commands.RenderPass;
 import maxboxx.blueprints.BlueprintManager;
 import maxboxx.blueprints.data.Color;
 import maxboxx.blueprints.data.Settings;
@@ -40,7 +39,6 @@ public class WorldRenderer {
 
 	public static final Pipeline BLOCK_PIPELINE = new Pipeline(TRANSLUCENT_BLOCKS).setTexture(TextureAtlas.LOCATION_BLOCKS).useLightmap().useModelOffset();
 
-	static final StagedVertexBuffer STAGED_BUFFER = new StagedVertexBuffer(() -> "World Graphic Buffer", RenderType.SMALL_BUFFER_SIZE);
 	static final ByteBufferBuilder ALLOCATOR = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
 
 	private static final HashSet<WorldGraphic> activeGraphics = new HashSet<>();
@@ -53,11 +51,9 @@ public class WorldRenderer {
 	public static void init() {
 		LevelRenderEvents.BEFORE_RENDER_PASS.register(WorldRenderer::prepareGraphics);
 		LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(WorldRenderer::renderGraphics);
-		LevelRenderEvents.AFTER_RENDER_PASS.register(_ -> WorldRenderer.endFrame());
 	}
 
 	public static void cleanup() {
-		STAGED_BUFFER.close();
 		ALLOCATOR.close();
 
 		for (WorldGraphic graphic : activeGraphics) {
@@ -90,18 +86,12 @@ public class WorldRenderer {
 		Frustum frustum = Minecraft.getInstance().gameRenderer.mainCamera().getCullFrustum();
 		Vec3 camPos = Minecraft.getInstance().gameRenderer.mainCamera().position();
 
-		boolean prepared = false;
-
 		for (WorldGraphic graphic : activeGraphics) {
-			prepared |= prepareGraphic(context, graphic, frustum, camPos);
+			prepareGraphic(context, graphic, frustum, camPos);
 		}
 
 		for (WorldGraphic graphic : lateGraphics) {
-			prepared |= prepareGraphic(context, graphic, frustum, camPos);
-		}
-
-		if (prepared) {
-			//STAGED_BUFFER.upload();
+			prepareGraphic(context, graphic, frustum, camPos);
 		}
 	}
 
@@ -115,23 +105,19 @@ public class WorldRenderer {
 		}
 	}
 
-	private static void endFrame() {
-		//STAGED_BUFFER.endFrame();
-	}
-
-	private static boolean prepareGraphic(LevelTerrainRenderContext context, WorldGraphic graphic, Frustum frustum, Vec3 camPos) {
+	private static void prepareGraphic(LevelTerrainRenderContext context, WorldGraphic graphic, Frustum frustum, Vec3 camPos) {
 		AABB bounds = graphic.bounds();
 
 		if (!frustum.isVisible(bounds)) {
 			graphic.renderMode = WorldGraphic.RenderMode.Skip;
-			return false;
+			return;
 		}
 
 		int renderDist = Settings.RENDER_DISTANCE.getValue();
 
 		if (renderDist > 0 && bounds.distanceToSqr(camPos) > renderDist * renderDist) {
 			graphic.renderMode = WorldGraphic.RenderMode.Skip;
-			return false;
+			return;
 		}
 
 		WorldGraphic.RenderMode mode = graphic.mode();
@@ -139,10 +125,7 @@ public class WorldRenderer {
 
 		if (mode == WorldGraphic.RenderMode.Render) {
 			buildGraphic(context, graphic);
-			return true;
 		}
-
-		return false;
 	}
 
 	private static void renderGraphic(LevelRenderPassRenderContext context, WorldGraphic graphic) {
