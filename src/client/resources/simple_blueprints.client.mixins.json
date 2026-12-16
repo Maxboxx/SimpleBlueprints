@@ -6,7 +6,7 @@
 		"HudMixins",
 		"HandRendererMixins",
 		"StructureTemplateMixins",
-		"SharedSuggestionProviderMixins"
+		"ClientSuggestionContextMixins"
 	],
 	"injectors": {
 		"defaultRequire": 1

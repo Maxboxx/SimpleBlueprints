@@ -52,6 +52,9 @@ public class BlueprintManager {
 	private static float blockAlpha = DEFAULT_ALPHA;
 	private static int colorIndex = 0;
 
+	private static long nextSaveTime = 0;
+	private static final long SAVE_INTERVAL = 20 * 1000;
+
 	private static ItemListTool.CountMode blockListMode = ItemListTool.CountMode.TOTAL;
 
 	private static final SlotProperties slotProperties = new SlotProperties();
@@ -146,6 +149,17 @@ public class BlueprintManager {
 			if (active) {
 				updateMode();
 			}
+
+			if (System.currentTimeMillis() > nextSaveTime) {
+				nextSaveTime = System.currentTimeMillis() + SAVE_INTERVAL;
+
+				for (var selection : selectionData) {
+					if (selection.isDirty()) {
+						save();
+						break;
+					}
+				}
+			}
 		});
 
 		ClientPlayConnectionEvents.INIT.register((a, d) -> {
@@ -170,29 +184,7 @@ public class BlueprintManager {
 		});
 
 		ClientLifecycleEvents.CLIENT_STOPPING.register((a) -> {
-			Settings.save();
-
-			if (!hasLoaded) return;
-
-			Path configPath = SimpleBlueprints.configPath();
-
-			for (int i = 0; i < selectionData.length; i++) {
-				Path path = configPath.resolve("selection" + (i + 1) + ".dat");
-
-				if (!slotProperties.getData(i).persistent()) {
-					path.toFile().delete();
-					continue;
-				}
-
-				if (!selectionData[i].isDirty()) continue;
-
-				selectionData[i].saveData(path, false);
-
-				if (selectionData[i].graphic != null) {
-					WorldRenderer.removeGraphic(selectionData[i].graphic);
-					selectionData[i].graphic.cleanup();
-				}
-			}
+			save();
 		});
 
 		Settings.SLICE_LAYERS.onValueChange((prev, next) -> {
@@ -466,7 +458,7 @@ public class BlueprintManager {
 		selection.graphic = graphic;
 		graphic.setPosition(selection.min);
 
-		if (showBlocks && selection.isVisible) {
+		if ((showBlocks || active) && selection.isVisible) {
 			WorldRenderer.addGraphic(graphic);
 		}
 
@@ -666,9 +658,9 @@ public class BlueprintManager {
 		data.graphic.setMirror(data.data.getMirror());
 		data.graphic.setRotation(data.data.getRotation());
 
-		if (showBlocks && data.isVisible) {
+		if ((showBlocks || active) && data.isVisible) {
 			data.graphic.setPosition(data.min);
-			//WorldRenderer.addGraphic(data.graphic);
+			WorldRenderer.addGraphic(data.graphic);
 		}
 	}
 
@@ -676,6 +668,32 @@ public class BlueprintManager {
 		if (selection.data != null) {
 			selection.saveData(file, asSchematic);
 			selection.markDirty();
+		}
+	}
+
+	private static void save() {
+		Settings.save();
+
+		if (!hasLoaded) return;
+
+		Path configPath = SimpleBlueprints.configPath();
+
+		for (int i = 0; i < selectionData.length; i++) {
+			Path path = configPath.resolve("selection" + (i + 1) + ".dat");
+
+			if (!slotProperties.getData(i).persistent()) {
+				path.toFile().delete();
+				continue;
+			}
+
+			if (!selectionData[i].isDirty()) continue;
+
+			selectionData[i].saveData(path, false);
+
+			//if (selectionData[i].graphic != null) {
+			//	WorldRenderer.removeGraphic(selectionData[i].graphic);
+			//	selectionData[i].graphic.cleanup();
+			//}
 		}
 	}
 
@@ -691,7 +709,7 @@ public class BlueprintManager {
 			return;
 		}
 
-		if (selection.graphic != null && showBlocks && selection.isVisible) {
+		if (selection.graphic != null && (showBlocks || active) && selection.isVisible) {
 			selection.graphic.setPosition(selection.min);
 			WorldRenderer.addGraphic(selection.graphic);
 		}
