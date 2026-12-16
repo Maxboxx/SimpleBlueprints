@@ -2,6 +2,7 @@ package maxboxx.blueprints.graphics.world;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.*;
+import com.mojang.renderpearl.api.pipeline.*;
 import maxboxx.blueprints.BlueprintManager;
 import maxboxx.blueprints.data.Color;
 import maxboxx.blueprints.data.Settings;
@@ -26,7 +27,11 @@ public class WorldRenderer {
 	public static final Pipeline FILLED_NO_DEPTH = new Pipeline(
 		RenderPipelines.debugPrimitive(
 			new RenderPipelines.DebugPrimitiveParameters(DebugPrimitiveRenderPipelineVariant.QUADS, null)
-		)
+		),
+		builder -> {
+			builder.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT));
+			builder.withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false));
+		}
 	);
 
 	public static final Pipeline FILLED_QUADS = new Pipeline(

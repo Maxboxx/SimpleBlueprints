@@ -1,21 +1,28 @@
 package maxboxx.blueprints.graphics.world;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderPassRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.StagedVertexBuffer;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import java.util.Optional;
+import java.util.function.Consumer;
 
 public class Pipeline {
 	private final RenderPipeline pipeline;
@@ -29,6 +36,27 @@ public class Pipeline {
 		this.texture = null;
 		this.hasLightmap = false;
 		this.hasModelOffset = false;
+	}
+
+	public Pipeline(RenderPipeline pipeline, Consumer<RenderPipeline.Builder> modification) {
+		var snippet = new RenderPipeline.Snippet(
+			pipeline.getShaders(),
+			Optional.of(pipeline.getShaderDefines()),
+			Optional.of(pipeline.getBindGroupLayouts()),
+			pipeline.getColorTargetStates().toArray(new ColorTargetState[0]),
+			pipeline.pushConstantSize(),
+			Optional.ofNullable(pipeline.getDepthStencilState()),
+			Optional.of(pipeline.getPolygonMode()),
+			Optional.of(pipeline.isCull()),
+			pipeline.getVertexFormatBindings().toArray(new VertexFormat[0]),
+			Optional.of(pipeline.getPrimitiveTopology()),
+			pipeline.pushConstantSize()
+		);
+
+		var builder = RenderPipeline.builder(snippet);
+		builder.withLocation(pipeline.getLocation());
+		modification.accept(builder);
+		this(builder.build());
 	}
 
 	public Pipeline setTexture(Identifier texture) {
